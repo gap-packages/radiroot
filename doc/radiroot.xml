@@ -31,10 +31,22 @@ For a normed, rational polynomial <A>f</A>, <C>SplittingField(<A>f</A>)</C> retu
 smallest algebraic extension field <A>L</A> of the rationals containing all
 roots of <A>f</A>. The field is constructed with <C>FieldByPolynomial</C> (see
 Creation of number fields in &Alnuth;). The primitive element of <A>L</A> is
-denoted by <C>a</C>. A matrix field <A>K</A> isomorphic to <A>L</A> is known after
-the computation and can be accessed using <C>IsomorphicMatrixField(<A>L</A></C>.
+denoted by <C>a</C>.
+<P/>
+
+If &Alnuth; provides <C>SplittingFieldPolynomial</C>, the defining polynomial of
+<A>L</A> is computed by the external CAS of &Alnuth;, which is much faster;
+with PARI/GP, this needs version 2.9 or higher.
+Otherwise, or if &Radiroot; has already constructed the splitting field of
+<A>f</A>, for instance for <C>GaloisGroupOnRoots</C>, <A>L</A> is the field
+from that construction. So the defining polynomial of <A>L</A> depends on how
+it was computed.
+<P/>
+
+A matrix field <A>K</A> isomorphic to <A>L</A> is computed if necessary and
+can be accessed using <C>IsomorphicMatrixField(<A>L</A>)</C>.
 The matrices, one for each distinct root of <A>f</A>, in the list produced
-by <C>RootsOfMatrices(<A>f</A>)</C> lie in <A>K</A>. <C>IsomorphismMatrixField( <A>L</A> )</C>
+by <C>RootsAsMatrices(<A>f</A>)</C> lie in <A>K</A>. <C>IsomorphismMatrixField( <A>L</A> )</C>
 returns an isomorphism of <A>L</A> onto <A>K</A>.
 <Example><![CDATA[
 gap> x := Indeterminate( Rationals, "x" );;
@@ -42,11 +54,8 @@ gap> f := UnivariatePolynomial( Rationals, [1,3,4,1] );
 x^3+4*x^2+3*x+1
 gap> L := SplittingField( f );
 <algebraic extension over the Rationals of degree 6>
-gap> y := Indeterminate( L, "y" );;
-gap> FactorsPolynomialAlgExt( L, f );
-[ y+(-3/94*a^4-24/47*a^3-253/94*a^2-535/94*a-168/47), 
-  y+(-3/94*a^4-24/47*a^3-253/94*a^2-441/94*a+20/47), 
-  y+(3/47*a^4+48/47*a^3+253/47*a^2+488/47*a+336/47) ]
+gap> List( FactorsPolynomialAlgExt( L, f ), Degree );
+[ 1, 1, 1 ]
 gap> IsomorphicMatrixField( L );
 <rational matrix field of degree 6>
 gap> Display(RootsAsMatrices(f)[1]);
@@ -62,10 +71,9 @@ gap> iso := IsomorphismMatrixField( L );
 MappingByFunction( <algebraic extension over the Rationals of degree 
 6>, <rational matrix field of degree 
 6>, function( x ) ... end, function( mat ) ... end )
-gap> PreImages( iso, RootsAsMatrices( f ) );
-[ -3/47*a^4-48/47*a^3-253/47*a^2-488/47*a-336/47, 
-  3/94*a^4+24/47*a^3+253/94*a^2+441/94*a-20/47, 
-  3/94*a^4+24/47*a^3+253/94*a^2+535/94*a+168/47 ]
+gap> roots := List( RootsAsMatrices( f ), r -> PreImagesRepresentative( iso, r ) );;
+gap> ForAll( roots, r -> IsZero( Value( f, r ) ) );
+true
 ]]></Example>
 To factorise a polynomial over its splitting field one has to use
 <C>FactorsPolynomialAlgExt</C> (see &Alnuth;) instead of <C>Factors</C>.

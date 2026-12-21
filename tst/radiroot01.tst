@@ -10,17 +10,14 @@
 #
 gap> START_TEST("radiroot01.tst");
 
-# doc/radiroot.xml:39-69
+# doc/radiroot.xml:51-77
 gap> x := Indeterminate( Rationals, "x" );;
 gap> f := UnivariatePolynomial( Rationals, [1,3,4,1] );
 x^3+4*x^2+3*x+1
 gap> L := SplittingField( f );
 <algebraic extension over the Rationals of degree 6>
-gap> y := Indeterminate( L, "y" );;
-gap> FactorsPolynomialAlgExt( L, f );
-[ y+(-3/94*a^4-24/47*a^3-253/94*a^2-535/94*a-168/47), 
-  y+(-3/94*a^4-24/47*a^3-253/94*a^2-441/94*a+20/47), 
-  y+(3/47*a^4+48/47*a^3+253/47*a^2+488/47*a+336/47) ]
+gap> List( FactorsPolynomialAlgExt( L, f ), Degree );
+[ 1, 1, 1 ]
 gap> IsomorphicMatrixField( L );
 <rational matrix field of degree 6>
 gap> Display(RootsAsMatrices(f)[1]);
@@ -36,16 +33,15 @@ gap> iso := IsomorphismMatrixField( L );
 MappingByFunction( <algebraic extension over the Rationals of degree 
 6>, <rational matrix field of degree 
 6>, function( x ) ... end, function( mat ) ... end )
-gap> PreImages( iso, RootsAsMatrices( f ) );
-[ -3/47*a^4-48/47*a^3-253/47*a^2-488/47*a-336/47, 
-  3/94*a^4+24/47*a^3+253/94*a^2+441/94*a-20/47, 
-  3/94*a^4+24/47*a^3+253/94*a^2+535/94*a+168/47 ]
+gap> roots := List( RootsAsMatrices( f ), r -> PreImagesRepresentative( iso, r ) );;
+gap> ForAll( roots, r -> IsZero( Value( f, r ) ) );
+true
 
-# doc/radiroot.xml:80-83
+# doc/radiroot.xml:88-91
 gap> GaloisGroupOnRoots(f);
 Group([ (2,3), (1,2) ])
 
-# doc/radiroot.xml:201-208
+# doc/radiroot.xml:209-216
 gap> g := UnivariatePolynomial( Rationals, [1,1,-1,-1,1] );;
 gap> RootsOfPolynomialAsRadicalsNC( g, "off" );
 gap> SplittingField( g );

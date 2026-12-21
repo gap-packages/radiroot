@@ -2,6 +2,10 @@ This file describes changes in the RadiRoot package.
 
 ## Unreleased
 
+  - Compute `SplittingField` much faster with `SplittingFieldPolynomial` if
+    Alnuth provides it (with PARI/GP, this needs version 2.9 or higher);
+    the defining polynomial of the returned field changes. Suggested by
+    Bill Allombert, see issue #6
   - Fix `RootsAsMatrices` ordering the roots differently from
     `GaloisGroupOnRoots` if the splitting field had been computed before
 
