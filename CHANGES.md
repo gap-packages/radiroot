@@ -1,5 +1,10 @@
 This file describes changes in the RadiRoot package.
 
+## Unreleased
+
+  - Fix `RootsAsMatrices` ordering the roots differently from
+    `GaloisGroupOnRoots` if the splitting field had been computed before
+
 ## 2.10 (2026-08-11)
 
   - Fix `GaloisGroupOnRoots` and `RootsOfPolynomialAsRadicals` running into
