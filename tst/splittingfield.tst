@@ -77,5 +77,44 @@ true
 gap> GaloisGroupOnRoots( g ) = galgrp;
 true
 
+# the Galois group acts on the roots in the order of 'RootsAsMatrices', and
+# these lie in 'IsomorphicMatrixField( SplittingField( f ) )', no matter in
+# which order the attributes are computed; compare with the action of the
+# automorphisms of the splitting field
+gap> AutGroupOnRoots := function( f )
+>        local L, iso, R, conj, ev;
+>        L := SplittingField( f );
+>        iso := IsomorphismMatrixField( L );
+>        R := List( RootsAsMatrices( f ),
+>                   m -> PreImagesRepresentative( iso, m ) );
+>        conj := List( FactorsPolynomialAlgExt( L, DefiningPolynomial( L ) ),
+>                      p -> -Value( p, 0 ) );
+>        ev := function( r, b )
+>            return Sum( [ 1..Length( ExtRepOfObj( r ) ) ],
+>                        i -> ExtRepOfObj( r )[i] * b^(i-1) );
+>        end;
+>        return Group( List( conj, b -> PermList( List( R,
+>                                     r -> Position( R, ev( r, b ) ) ) ) ) );
+>    end;;
+gap> consistent := function( c )
+>        local f;
+>        return List( [ SplittingField, RootsAsMatrices, GaloisGroupOnRoots ],
+>                     function( first )
+>                         f := UnivariatePolynomial( Rationals, c );
+>                         first( f );
+>                         return AutGroupOnRoots( f ) = GaloisGroupOnRoots( f );
+>                     end );
+>    end;;
+gap> consistent( [1,3,4,1] );
+[ true, true, true ]
+gap> consistent( [1,0,0,0,1] );
+[ true, true, true ]
+gap> consistent( [1,1,1,1,1] );
+[ true, true, true ]
+gap> consistent( [-1,0,0,0,1] );
+[ true, true, true ]
+gap> consistent( [-2,0,0,0,1] );
+[ true, true, true ]
+
 #
 gap> STOP_TEST( "splittingfield.tst", 100000);

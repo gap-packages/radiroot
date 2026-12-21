@@ -109,7 +109,7 @@ end );
 ##
 InstallMethod( RootsAsMatrices, "rational polynomials", 
 [ IsUnivariateRationalFunction and IsPolynomial ], function( f )
-    local L, roots, erw;
+    local roots, erw;
 
     if not ForAll( CoefficientsOfUnivariatePolynomial( f ), IsRat ) then
         TryNextMethod( );
@@ -122,28 +122,17 @@ InstallMethod( RootsAsMatrices, "rational polynomials",
         f := f / Gcd( f, Derivative( f ) );    
     fi;
 
-    if HasSplittingField( f ) then
-        L := IsomorphicMatrixField( SplittingField( f ));
-        roots := Filtered(Basis(L), mat -> Value(f,mat) = 0*One(L));
-        if Length( roots ) < Degree( f ) - 1 then
-            erw := rec( H := SplittingField( f ), K := L );
-            roots:=RR_Roots([[],roots, 
-                             List(FactorsPolynomialAlgExt(SplittingField(f),f),
-                                  faktor -> -Value( faktor, 0 ) )], 
-                            erw);;
-        fi;
-    else
-        erw := RR_Zerfaellungskoerper(f, rec( roots := [ ],
-                                              degs := [ ],
-                                              coeffs := [ ],
-                                              K:=FieldByMatrices([ [[ 1 ]] ]),
-                                              H:=Rationals ));;
-        L := erw.K;
-        roots := RR_Roots( [ [ ], erw.roots[1], erw.roots[2] ], erw );;
-     fi;
+    # the roots in the same order as in 'GaloisGroupOnRoots', reusing the
+    # splitting field if known
+    erw := RR_Zerfaellungskoerper(f, rec( roots := [ ],
+                                          degs := [ ],
+                                          coeffs := [ ],
+                                          K:=FieldByMatrices([ [[ 1 ]] ]),
+                                          H:=Rationals ));;
+    roots := RR_Roots( [ [ ], erw.roots[1], erw.roots[2] ], erw );;
 
     Add( roots, 
-         -CoefficientsOfUnivariatePolynomial( f )[Degree( f )]*One(L)
+         -CoefficientsOfUnivariatePolynomial( f )[Degree( f )]*One(erw.K)
          -Sum( roots ) );
 
     return roots;
