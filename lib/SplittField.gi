@@ -121,16 +121,44 @@ function( L )
     # as it is the expensive part
     bas := fail;
     PowerBasis := function( )
-        local beta, pows, i;
-        if bas = fail then
-            beta := -Value( FactorsPolynomialAlgExt( L,
-                                DefiningPolynomial( erw.H ) )[1], 0 );
-            pows := [ One( L ) ];
-            for i in [ 2..DegreeOverPrimeField( L ) ] do
-                pows[i] := pows[i-1] * beta;
-            od;
-            bas := Basis( L, pows );
+        local h, roots, Search, beta, pows, i;
+        if bas <> fail then
+            return bas;
         fi;
+
+        # the primitive element of <erw.H> is the sum of the roots of <f>
+        # adjoined in the tower, weighted by <erw.coeffs>; the same sum of
+        # suitable distinct roots of <f> in <L> is a <beta>. Factoring <f>
+        # over <L> is much cheaper than factoring the defining polynomial of
+        # <erw.H>: for degree 42, 0.4 s instead of 47 s with Hecke
+        h := DefiningPolynomial( erw.H );
+        roots := List( FactorsPolynomialAlgExt( L, L!.RR_polynomial ),
+                       p -> -Value( p, 0 ) );
+        Search := function( sum, used )
+            local j, k, b;
+            j := Length( used ) + 1;
+            if j > Length( erw.coeffs ) then
+                if IsZero( Value( h, sum ) ) then
+                    return sum;
+                fi;
+                return fail;
+            fi;
+            for k in Difference( [ 1..Length( roots ) ], used ) do
+                b := Search( sum + erw.coeffs[j] * roots[k],
+                             Concatenation( used, [ k ] ) );
+                if b <> fail then
+                    return b;
+                fi;
+            od;
+            return fail;
+        end;
+        beta := Search( Zero( L ), [ ] );
+
+        pows := [ One( L ) ];
+        for i in [ 2..DegreeOverPrimeField( L ) ] do
+            pows[i] := pows[i-1] * beta;
+        od;
+        bas := Basis( L, pows );
         return bas;
     end;
 
