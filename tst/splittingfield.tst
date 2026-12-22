@@ -116,5 +116,49 @@ gap> consistent( [-1,0,0,0,1] );
 gap> consistent( [-2,0,0,0,1] );
 [ true, true, true ]
 
+# the same for a splitting field from Alnuth's 'SplittingFieldPolynomial'; if
+# Alnuth lacks it, a stand-in returns the polynomials PARI/GP computes
+gap> standin := not IsBoundGlobal( "SplittingFieldPolynomial" );;
+gap> if standin then
+>        BindGlobal( "SplittingFieldPolynomial", function( f )
+>            local p;
+>            p := First( [ [ [1,3,4,1], [31,0,49,0,-14,0,1] ],
+>                          [ [1,0,0,0,1], [1,0,0,0,1] ],
+>                          [ [1,1,1,1,1], [1,1,1,1,1] ],
+>                          [ [-1,0,0,0,1], [1,0,1] ],
+>                          [ [-2,0,0,0,1], [2500,0,0,0,28,0,0,0,1] ],
+>                          [ [-1,0,1], [0,1] ] ],
+>                        p -> p[1] = CoefficientsOfUnivariatePolynomial( f ) );
+>            return UnivariatePolynomial( Rationals, p[2],
+>                       IndeterminateNumberOfUnivariateRationalFunction( f ) );
+>        end );
+>    fi;
+gap> consistent( [1,3,4,1] );
+[ true, true, true ]
+gap> consistent( [1,0,0,0,1] );
+[ true, true, true ]
+gap> consistent( [1,1,1,1,1] );
+[ true, true, true ]
+gap> consistent( [-1,0,0,0,1] );
+[ true, true, true ]
+gap> consistent( [-2,0,0,0,1] );
+[ true, true, true ]
+gap> SplittingField( UnivariatePolynomial( Rationals, [-1,0,1] ) );
+Rationals
+gap> f := UnivariatePolynomial( Rationals, [-2,0,0,0,1] );;
+gap> L := SplittingField( f );;
+gap> Degree( DefiningPolynomial( L ) );
+8
+gap> iso := IsomorphismMatrixField( L );;
+gap> roots := List( RootsAsMatrices( f ), m -> PreImagesRepresentative( iso, m ) );;
+gap> ForAll( roots, r -> IsZero( Value( f, r ) ) );
+true
+gap> List( roots, r -> Image( iso, r ) ) = RootsAsMatrices( f );
+true
+gap> if standin then
+>        MakeReadWriteGlobal( "SplittingFieldPolynomial" );
+>        UnbindGlobal( "SplittingFieldPolynomial" );
+>    fi;
+
 #
 gap> STOP_TEST( "splittingfield.tst", 100000);

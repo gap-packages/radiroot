@@ -19,7 +19,7 @@
 InstallMethod( SplittingField, "rational polynomials",
 [ IsUnivariateRationalFunction and IsPolynomial ],
 function( f )
-    local splitt;
+    local g, L, splitt;
 
     if not ForAll( CoefficientsOfUnivariatePolynomial( f ), IsRat ) then
         TryNextMethod( );
@@ -28,6 +28,23 @@ function( f )
     if not IsSeparablePolynomial( f ) then
         # make polynomial separable
         f := f / Gcd( f, Derivative( f ) );    
+    fi;
+
+    # Alnuth computes the field much faster, but without the tower of fields;
+    # 'IsomorphismMatrixField' builds that on demand from <f>
+    if IsBoundGlobal( "SplittingFieldPolynomial" ) then
+        g := ValueGlobal( "SplittingFieldPolynomial" )( f );
+        if Degree( g ) = 1 then
+            return Rationals;
+        fi;
+        # <g> is irreducible; 'AlgebraicExtension' would factor it again
+        if IsBoundGlobal( "AlgebraicExtensionNC" ) then
+            L := ValueGlobal( "AlgebraicExtensionNC" )( Rationals, g );
+        else
+            L := AlgebraicExtension( Rationals, g );
+        fi;
+        L!.RR_polynomial := f;
+        return L;
     fi;
 
     splitt := RR_Zerfaellungskoerper( f, 
@@ -71,6 +88,86 @@ SetIsomorphismMatrixField( Rationals,
                                               FieldByMatrices([[[ 1 ]]]),
                                               x -> [[ x ]],
                                               mat -> mat[1][1] ));
+
+
+#############################################################################
+##
+#M  IsomorphismMatrixField( <L> )
+##
+##  for a splitting field <L> computed by Alnuth: the matrix field is the
+##  one 'RR_Zerfaellungskoerper' builds, so that it contains the roots from
+##  'RootsAsMatrices', ordered as 'GaloisGroupOnRoots' assumes
+##
+InstallMethod( IsomorphismMatrixField, "for a splitting field from Alnuth",
+[ IsNumberField and IsAlgebraicExtension ],
+function( L )
+    local erw, iso, bas, PowerBasis;
+
+    if not IsBound( L!.RR_polynomial ) then
+        TryNextMethod( );
+    fi;
+
+    erw := RR_Zerfaellungskoerper( L!.RR_polynomial,
+                                   rec( roots := [ ],
+                                        degs := [ ],
+                                        coeffs := [ ],
+                                        K := FieldByMatrices([ [[ 1 ]] ]),
+                                        H := Rationals ) );
+    iso := IsomorphismMatrixField( erw.H );
+
+    # <erw.H> is isomorphic to <L> by mapping its primitive element to a root
+    # <beta> in <L> of its defining polynomial, which splits there as <L> is
+    # normal; returns the basis of the powers of <beta>, computed on first use
+    # as it is the expensive part
+    bas := fail;
+    PowerBasis := function( )
+        local h, roots, Search, beta, pows, i;
+        if bas <> fail then
+            return bas;
+        fi;
+
+        # the primitive element of <erw.H> is the sum of the roots of <f>
+        # adjoined in the tower, weighted by <erw.coeffs>; the same sum of
+        # suitable distinct roots of <f> in <L> is a <beta>. Factoring <f>
+        # over <L> is much cheaper than factoring the defining polynomial of
+        # <erw.H>: for degree 42, 0.4 s instead of 47 s with Hecke
+        h := DefiningPolynomial( erw.H );
+        roots := List( FactorsPolynomialAlgExt( L, L!.RR_polynomial ),
+                       p -> -Value( p, 0 ) );
+        Search := function( sum, used )
+            local j, k, b;
+            j := Length( used ) + 1;
+            if j > Length( erw.coeffs ) then
+                if IsZero( Value( h, sum ) ) then
+                    return sum;
+                fi;
+                return fail;
+            fi;
+            for k in Difference( [ 1..Length( roots ) ], used ) do
+                b := Search( sum + erw.coeffs[j] * roots[k],
+                             Concatenation( used, [ k ] ) );
+                if b <> fail then
+                    return b;
+                fi;
+            od;
+            return fail;
+        end;
+        beta := Search( Zero( L ), [ ] );
+
+        pows := [ One( L ) ];
+        for i in [ 2..DegreeOverPrimeField( L ) ] do
+            pows[i] := pows[i-1] * beta;
+        od;
+        bas := Basis( L, pows );
+        return bas;
+    end;
+
+    return MappingByFunction( L, erw.K,
+                    x -> Image( iso, LinearCombination( Basis( erw.H ),
+                                         Coefficients( PowerBasis( ), x ) ) ),
+                    mat -> LinearCombination( PowerBasis( ), ExtRepOfObj(
+                               PreImagesRepresentative( iso, mat ) ) ) );
+end );
 
 
 #############################################################################
@@ -203,7 +300,7 @@ end );
 ##  AlgebraicExtension. The roots of <poly> are also stored.  
 ##
 InstallGlobalFunction( RR_Zerfaellungskoerper, function( poly, erw )
-    local matA,matB,faktoren,i,f,minpol,roots,primEl, map, K;
+    local matA,matB,faktoren,i,f,minpol,roots,primEl, map, K, L;
 
     # catch trivial case
     if Degree( poly ) = 1 then 
@@ -211,14 +308,21 @@ InstallGlobalFunction( RR_Zerfaellungskoerper, function( poly, erw )
         return erw;
     fi;
 
-    # Splitting field already known
+    # Splitting field already known; a field from Alnuth keeps the matrix
+    # field built here in the component 'RR_tower'
     if not IsBound( erw.unity ) and HasSplittingField( poly ) then
-        K := IsomorphicMatrixField( SplittingField( poly ) );
+        L := SplittingField( poly );
+        K := fail;
+        if IsBound( L!.RR_tower ) then
+            K := L!.RR_tower;
+        elif HasIsomorphismMatrixField( L ) then
+            K := IsomorphicMatrixField( L );
+        fi;
         # The way the tower of fields was built up cannot be recovered from
         # <K> alone, it has to be stored; without this data the splitting
         # field is constructed again from scratch.
-        if IsBound( K!.RR_data ) then
-            erw.H := SplittingField( poly );
+        if K <> fail and IsBound( K!.RR_data ) then
+            erw.H := K!.RR_data.H;
             erw.K := K;
             erw.degs := ShallowCopy( K!.RR_data.degs );
             erw.coeffs := ShallowCopy( K!.RR_data.coeffs );
@@ -315,10 +419,15 @@ InstallGlobalFunction( RR_Zerfaellungskoerper, function( poly, erw )
     # store the data needed to rebuild this record when the splitting field
     # of <poly> is used again
     if not IsBound( erw.unity ) and erw.H <> Rationals then
-        erw.K!.RR_data := rec( degs := ShallowCopy( erw.degs ),
+        erw.K!.RR_data := rec( H := erw.H,
+                               degs := ShallowCopy( erw.degs ),
                                coeffs := ShallowCopy( erw.coeffs ),
                                roots := ShallowCopy( erw.roots[1] ),
                                linroots := ShallowCopy( erw.roots[2] ) );
+        L := SplittingField( poly );
+        if IsBound( L!.RR_polynomial ) then
+            L!.RR_tower := erw.K;
+        fi;
     fi;
 
     return erw;
