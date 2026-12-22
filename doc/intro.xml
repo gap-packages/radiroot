@@ -46,7 +46,7 @@ Section <Ref Sect="Info Functions" BookName="ref"/> in the &GAP; reference manua
 general information about info classes.
 <P/>
 While the installation of the package follows standard &GAP; rules
-the Chapter 4 contains information about external programs required by
+Chapter 4 contains information about external programs required by
 &Radiroot; in its default setup.
 <P/>
 This package uses the interface in the package &Alnuth;, to
