@@ -4,7 +4,7 @@
 <Section Label="Getting and Installing this Package">
 <Heading>Getting and Installing this Package</Heading>
 This package is available at <URL>https://gap-packages.github.io/radiroot/</URL>
-in form of a gzipped tar-archive. For installation instructions see
+in the form of a gzipped tar-archive. For installation instructions see
 Chapter&nbsp;<Ref Sect="Installing a GAP Package" BookName="ref"/> in the &GAP; reference manual. 
 Normally you will unpack the archive in the <C>pkg</C> directory of your
 &GAP; version by typing:
@@ -45,7 +45,7 @@ has to be loaded with its interface fully functional.
 In the standard mode a dvi file is created to display the roots of a
 polynomial. As default the package uses the command <C>latex</C> searched
 for in your system programs to create the dvi file and the command
-<C>xdvi</C> to start the dvi viewer. If you can not use this settings you
+<C>xdvi</C> to start the dvi viewer. If you can not use these settings you
 will have to change the function <C>RR_Display</C> in the file <F>Strings.gi</F>
 in the subdirectory <C>lib</C> of the package.
 </Section>
